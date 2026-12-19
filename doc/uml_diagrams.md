@@ -1,0 +1,1 @@
+![Pager - uses cases](https://www.plantuml.com/plantuml/png/XT2_YeGm4CVnVfvYoboHulvK5eUYhN3W0uGvCseWHiYCXMz_oR75mYvizKtuVQffHIdhkKVGe94RTEw7LiveyHJ6cOJ5EG3pZXR9UwI4d3HV698Ug1kZ9wNVujwG13im7qNkXm_BzGgFO3uBzXnP-Hu_qW7CLw4qpopoFprbFK0ZboZlJVrE01FQo8lQR-pgktIyTQZDOTtgs4FBoPSx_040)
