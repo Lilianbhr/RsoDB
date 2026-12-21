@@ -40,6 +40,10 @@ impl Pager {
             db_file.write_all_at(MAGIC_BYTES, 0)?;
             db_file.write_all_at(&PAGE_SIZE.to_be_bytes(), OFFSET_PAGE_SIZE)?;
             db_file.write_all_at(&(0 as u64).to_be_bytes(), OFFSET_NB_PAGES)?;
+
+            let res = Self { db_file };
+            res.add_empty_page()?;
+            Ok(res)
         }
         // is a given file
         else {
@@ -58,8 +62,10 @@ impl Pager {
                     "The file doesn't have the good architecture.",
                 ));
             }
+
+            Ok(Self { db_file })
         }
-        Ok(Self { db_file })
+        
     }
 
     pub fn add_empty_page(&self) -> Result<()> {
