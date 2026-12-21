@@ -19,14 +19,6 @@ const FREE_PAGE: &[u8] = &[70, 82, 69, 69];
 const OFFSET_NEXT_FREE_PAGE: u64 = size_of_val(FREE_PAGE) as u64;
 const SLOTTED_PAGE: &[u8] = &[83, 76, 79, 84];
 
-struct PageId(u64);
-
-enum PageKind {
-    Meta,
-    Slotted(PageId),
-    Free(PageId),
-}
-
 pub struct Pager {
     db_file: File,
 }
