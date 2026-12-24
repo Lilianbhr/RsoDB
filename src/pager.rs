@@ -1,5 +1,5 @@
 use std::{
-    fs::File,
+    fs::{File, OpenOptions},
     io::{Error, ErrorKind::InvalidData, Result},
     os::unix::fs::FileExt,
     path::Path,
@@ -25,7 +25,11 @@ pub struct Pager {
 
 impl Pager {
     pub fn new(file_path: &Path) -> Result<Self> {
-        let db_file = File::create(file_path)?;
+        let db_file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .open(file_path)?;
         // is a new file
         if db_file.metadata()?.len() == 0 {
             db_file.set_len(PAGE_SIZE)?;
@@ -57,7 +61,6 @@ impl Pager {
 
             Ok(Self { db_file })
         }
-        
     }
 
     pub fn add_empty_page(&self) -> Result<()> {
