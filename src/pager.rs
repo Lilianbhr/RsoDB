@@ -8,7 +8,7 @@ const PAGE_SIZE: u64 = 4096; // in bytes
 // metadata page
 const MAGIC_BYTES: &[u8] = &[82, 115, 111, 68, 66];
 const OFFSET_PAGE_SIZE: u64 = MAGIC_BYTES.len() as u64;
-const OFFSET_NB_PAGES: u64 = OFFSET_PAGE_SIZE + size_of_val(&PAGE_SIZE) as u64;
+const OFFSET_NB_PAGES: u64 = OFFSET_PAGE_SIZE + size_of::<u64>() as u64;
 const OFFSET_TOP_FREE_PAGE: u64 = OFFSET_NB_PAGES + size_of::<u64>() as u64;
 
 // other pages
