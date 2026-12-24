@@ -74,7 +74,7 @@ impl Pager {
 
         // set the new page as FREE
         self.db_file.write_all_at(FREE_PAGE, nb_pages * PAGE_SIZE)?;
-        let next_free_page: &mut [u8] = &mut [0; size_of::<u64>()];
+        let next_free_page: &mut [u8; 8] = &mut [0; size_of::<u64>()];
         self.db_file
             .read_exact_at(next_free_page, OFFSET_TOP_FREE_PAGE)?;
         self.db_file
