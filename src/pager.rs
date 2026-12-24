@@ -1,8 +1,5 @@
 use std::{
-    fs::{File, OpenOptions},
-    io::{Error, ErrorKind::InvalidData, Result},
-    os::unix::fs::FileExt,
-    path::Path,
+    fs::{File, OpenOptions}, io::{Error, ErrorKind::InvalidData, Result}, os::unix::fs::FileExt, path::Path,
 };
 
 // general settings
@@ -35,11 +32,8 @@ impl Pager {
             db_file.set_len(PAGE_SIZE)?;
             db_file.write_all_at(MAGIC_BYTES, 0)?;
             db_file.write_all_at(&PAGE_SIZE.to_be_bytes(), OFFSET_PAGE_SIZE)?;
-            db_file.write_all_at(&(0 as u64).to_be_bytes(), OFFSET_NB_PAGES)?;
-
-            let res = Self { db_file };
-            res.add_empty_page()?;
-            Ok(res)
+            db_file.write_all_at(&(1 as u64).to_be_bytes(), OFFSET_NB_PAGES)?; // Page 0 (metadata) counted in
+            db_file.write_all_at(&u64::MAX.to_be_bytes(), OFFSET_TOP_FREE_PAGE)?;
         }
         // is a given file
         else {
@@ -58,32 +52,36 @@ impl Pager {
                     "The file doesn't have the good architecture.",
                 ));
             }
-
-            Ok(Self { db_file })
         }
+
+        Ok(Self { db_file })
     }
 
-    pub fn add_empty_page(&self) -> Result<()> {
+    pub fn add_empty_page(&mut self) -> Result<()> {
         // make the file bigger
-        self.db_file
-            .set_len(self.db_file.metadata()?.len() + PAGE_SIZE)?;
-
-        // increment NB_PAGES in metadata page
-        let buf: &mut [u8; 8] = &mut [0; size_of::<u64>()];
-        self.db_file.read_exact_at(buf, OFFSET_NB_PAGES)?;
-        let nb_pages: u64 = u64::from_be_bytes(*buf).saturating_add(1);
-        self.db_file
-            .write_all_at(&nb_pages.to_be_bytes(), OFFSET_NB_PAGES)?;
+        let new_file_length = self.db_file.metadata()?.len() + PAGE_SIZE;
+        self.db_file.set_len(new_file_length)?;
 
         // set the new page as FREE
-        self.db_file.write_all_at(FREE_PAGE, nb_pages * PAGE_SIZE)?;
-        let next_free_page: &mut [u8; 8] = &mut [0; size_of::<u64>()];
+        let buf: &mut [u8; 8] = &mut [0; size_of::<u64>()];
+        self.db_file.read_exact_at(buf, OFFSET_NB_PAGES)?;
+        let new_nb_pages: u64 = new_file_length / PAGE_SIZE; // with Page 0 counted in
+        let new_page_id: u64 = new_nb_pages - 1;
+        let new_page_offset = new_page_id * PAGE_SIZE;
+        self.db_file.write_all_at(FREE_PAGE, new_page_offset)?;
+
+        // update the link list of free pages
+        let next_free_page_id: &mut [u8; 8] = &mut [0; size_of::<u64>()];
         self.db_file
-            .read_exact_at(next_free_page, OFFSET_TOP_FREE_PAGE)?;
+            .read_exact_at(next_free_page_id, OFFSET_TOP_FREE_PAGE)?;
         self.db_file
-            .write_all_at(next_free_page, nb_pages * PAGE_SIZE + OFFSET_NEXT_FREE_PAGE)?;
+            .write_all_at(next_free_page_id, new_page_offset + OFFSET_NEXT_FREE_PAGE)?;
         self.db_file
-            .write_all_at(&nb_pages.to_be_bytes(), OFFSET_TOP_FREE_PAGE)?;
+            .write_all_at(&new_page_id.to_be_bytes(), OFFSET_TOP_FREE_PAGE)?;
+        self.db_file
+            .write_all_at(&new_nb_pages.to_be_bytes(), OFFSET_NB_PAGES)?;
+
+        self.db_file.sync_all()?;
         Ok(())
     }
 }
