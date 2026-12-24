@@ -49,7 +49,7 @@ impl Pager {
             if ps_buf != PAGE_SIZE.to_be_bytes() {
                 return Err(Error::new(
                     InvalidData,
-                    "The file doesn't have the good architecture.",
+                    "Page size mismatch.",
                 ));
             }
         }
